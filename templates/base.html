@@ -21,8 +21,12 @@
       <a href='/teachers' class='{% if active == 'teachers' %}active{% endif %}'>Преподаватели</a>
       <a href='/rooms' class='{% if active == 'rooms' %}active{% endif %}'>Кабинеты</a>
       <a href='/schedule' class='{% if active == 'schedule' %}active{% endif %}'>Расписание</a>
+      <a href='/feedback' class='{% if active == 'feedback' %}active{% endif %}'>📝 Отзывы</a>
       <a href='{% if current_user.role == 'admin' %}/admin{% else %}/login?next=/admin{% endif %}' class='{% if active == 'admin' %}active{% endif %}'>Админ-панель</a>
       <a href='{% if current_user.role == 'admin' %}/admin/database{% else %}/login?next=/admin/database{% endif %}' class='{% if active == 'database' %}active{% endif %}'>База данных</a>
+      {% if current_user.role == 'admin' %}
+      <a href='/admin/feedback' class='{% if active == 'admin_feedback' %}active{% endif %}'>💬 Управление отзывами</a>
+      {% endif %}
     </nav>
     {% endif %}
     <div class='auth-box'>

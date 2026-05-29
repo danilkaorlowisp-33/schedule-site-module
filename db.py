@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import hashlib
@@ -134,6 +133,18 @@ class Database:
                     FOREIGN KEY (teacher_id) REFERENCES teachers(id) ON DELETE SET NULL,
                     FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE SET NULL
                 );
+
+                CREATE TABLE IF NOT EXISTS feedback (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id INTEGER NOT NULL,
+                    user_name TEXT NOT NULL,
+                    rating INTEGER NOT NULL,
+                    message TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    status TEXT NOT NULL DEFAULT 'pending',
+                    admin_reply TEXT DEFAULT '',
+                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                );
                 """
             )
 
@@ -251,6 +262,7 @@ class Database:
                 "teachers": conn.execute("SELECT COUNT(*) FROM teachers").fetchone()[0],
                 "rooms": conn.execute("SELECT COUNT(*) FROM rooms").fetchone()[0],
                 "schedule": conn.execute("SELECT COUNT(*) FROM schedule_entries").fetchone()[0],
+                "feedback": conn.execute("SELECT COUNT(*) FROM feedback").fetchone()[0],
             }
 
     # --- Teachers ---
@@ -497,3 +509,39 @@ class Database:
                 """,
                 (limit,),
             ).fetchall()
+
+    # --- Feedback ---
+    def create_feedback(self, user_id: int, user_name: str, rating: int, message: str) -> int:
+        with self.connect() as conn:
+            cursor = conn.execute(
+                """
+                INSERT INTO feedback (user_id, user_name, rating, message, created_at, status)
+                VALUES (?, ?, ?, ?, ?, 'pending')
+                """,
+                (user_id, user_name, rating, message, now_iso())
+            )
+            return cursor.lastrowid
+
+    def list_feedback(self, status: str = None) -> list[sqlite3.Row]:
+        with self.connect() as conn:
+            if status:
+                return conn.execute(
+                    "SELECT * FROM feedback WHERE status = ? ORDER BY created_at DESC",
+                    (status,)
+                ).fetchall()
+            return conn.execute("SELECT * FROM feedback ORDER BY created_at DESC").fetchall()
+
+    def get_feedback(self, feedback_id: int) -> Optional[sqlite3.Row]:
+        with self.connect() as conn:
+            return conn.execute("SELECT * FROM feedback WHERE id = ?", (feedback_id,)).fetchone()
+
+    def reply_to_feedback(self, feedback_id: int, reply: str) -> None:
+        with self.connect() as conn:
+            conn.execute(
+                "UPDATE feedback SET admin_reply = ?, status = 'replied' WHERE id = ?",
+                (reply, feedback_id)
+            )
+
+    def delete_feedback(self, feedback_id: int) -> None:
+        with self.connect() as conn:
+            conn.execute("DELETE FROM feedback WHERE id = ?", (feedback_id,))

@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import html
@@ -37,6 +36,8 @@ MESSAGES = {
     "schedule_added": "Запись расписания добавлена.",
     "schedule_updated": "Запись расписания обновлена.",
     "deleted": "Запись удалена.",
+    "feedback_sent": "Спасибо за ваш отзыв!",
+    "reply_saved": "Ответ на отзыв сохранён",
 }
 
 ERRORS = {
@@ -45,6 +46,8 @@ ERRORS = {
     "email_exists": "Пользователь с таким e-mail уже существует.",
     "not_allowed": "Недостаточно прав для выполнения операции.",
     "not_found": "Запрашиваемая запись не найдена.",
+    "invalid_rating": "Оценка должна быть от 1 до 5",
+    "message_too_short": "Сообщение должно содержать минимум 5 символов",
 }
 
 WEEKDAY_OPTIONS = [
@@ -84,7 +87,7 @@ def get_cookie_value(header: str | None, key: str) -> str | None:
 class SiteHandler(BaseHTTPRequestHandler):
     server_version = "PracticeSite/1.0"
 
-    def log_message(self, format: str, *args) -> None:  # silence noisy logs
+    def log_message(self, format: str, *args) -> None:
         return
 
     @property
@@ -168,6 +171,8 @@ class SiteHandler(BaseHTTPRequestHandler):
                 return self.rooms(qs)
             if path == "/schedule":
                 return self.schedule(qs)
+            if path == "/feedback":
+                return self.feedback_page(qs)
             if path == "/login":
                 if self.current_user:
                     return self.redirect("/admin" if self.current_user["role"] == "admin" else "/")
@@ -190,6 +195,8 @@ class SiteHandler(BaseHTTPRequestHandler):
                 return self.admin_rooms(qs)
             if path == "/admin/schedule":
                 return self.admin_schedule(qs)
+            if path == "/admin/feedback":
+                return self.admin_feedback_page(qs)
             return self.page_error("Страница не найдена.")
         except Exception as exc:
             return self.page_error(f"Серверная ошибка: {html.escape(str(exc))}")
@@ -204,6 +211,8 @@ class SiteHandler(BaseHTTPRequestHandler):
                 return self.post_login(form)
             if path == "/register":
                 return self.post_register(form)
+            if path == "/feedback":
+                return self.post_feedback(form)
 
             if path.startswith("/admin/"):
                 if not self.current_user or self.current_user["role"] != "admin":
@@ -214,6 +223,8 @@ class SiteHandler(BaseHTTPRequestHandler):
                     return self.post_admin_rooms(form)
                 if path == "/admin/schedule":
                     return self.post_admin_schedule(form)
+                if path == "/admin/feedback":
+                    return self.post_admin_feedback(form)
             return self.page_error("Неверный запрос.")
         except Exception as exc:
             return self.page_error(f"Серверная ошибка: {html.escape(str(exc))}")
@@ -266,7 +277,7 @@ class SiteHandler(BaseHTTPRequestHandler):
             "active": active,
         }
 
-    # ---------- public ----------
+    # ---------- public pages ----------
     def home(self, qs):
         if not self.require_auth():
             return
@@ -348,6 +359,12 @@ class SiteHandler(BaseHTTPRequestHandler):
         })
         return self.render("schedule.html", **ctx)
 
+    def feedback_page(self, qs):
+        if not self.require_auth():
+            return
+        ctx = self.page_context(qs, active="feedback")
+        return self.render("feedback.html", **ctx)
+
     def login(self, qs):
         ctx = self.page_context(qs, active="login")
         ctx["next_url"] = qget(qs, "next", "/")
@@ -365,7 +382,33 @@ class SiteHandler(BaseHTTPRequestHandler):
         expired = "session_token=; Path=/; Max-Age=0; HttpOnly"
         self.flash_redirect("/login?msg=logout_success", cookies_out=[expired])
 
-    # ---------- auth ----------
+    # ---------- feedback POST ----------
+    def post_feedback(self, form):
+        if not self.current_user:
+            return self.flash_redirect("/login", error="auth_required")
+        
+        try:
+            rating = int(form.get("rating", 0))
+        except ValueError:
+            rating = 0
+        
+        message = form.get("message", "").strip()
+        
+        if rating < 1 or rating > 5:
+            return self.flash_redirect("/feedback", error="invalid_rating")
+        
+        if len(message) < 5:
+            return self.flash_redirect("/feedback", error="message_too_short")
+        
+        db.create_feedback(
+            self.current_user["id"],
+            self.current_user["name"],
+            rating,
+            message
+        )
+        return self.flash_redirect("/", msg="feedback_sent")
+
+    # ---------- auth POST ----------
     def post_login(self, form):
         email = form.get("email", "").strip()
         password = form.get("password", "")
@@ -391,7 +434,7 @@ class SiteHandler(BaseHTTPRequestHandler):
         target = next_url if next_url.startswith("/") else "/login"
         return self.flash_redirect(target, msg="registered")
 
-    # ---------- admin ----------
+    # ---------- admin pages ----------
     def admin_dashboard(self, qs):
         if not self.require_admin():
             return
@@ -401,6 +444,8 @@ class SiteHandler(BaseHTTPRequestHandler):
             "recent_teachers": db.list_teachers()[:5],
             "recent_rooms": db.list_rooms()[:5],
             "recent_schedule": db.overview_schedule(5),
+            "feedback_count": db.stats().get("feedback", 0),
+            "pending_feedback": len([f for f in db.list_feedback() if f["status"] == "pending"]),
         })
         return self.render("admin_dashboard.html", **ctx)
 
@@ -463,6 +508,16 @@ class SiteHandler(BaseHTTPRequestHandler):
         })
         return self.render("admin_schedule.html", **ctx)
 
+    def admin_feedback_page(self, qs):
+        if not self.require_admin():
+            return
+        ctx = self.page_context(qs, active="admin")
+        ctx.update({
+            "feedbacks": db.list_feedback(),
+        })
+        return self.render("admin_feedback.html", **ctx)
+
+    # ---------- admin POST ----------
     def post_admin_teachers(self, form):
         action = form.get("action", "")
         if action == "save":
@@ -501,6 +556,23 @@ class SiteHandler(BaseHTTPRequestHandler):
             db.delete_schedule(schedule_id)
             return self.flash_redirect("/admin/schedule", msg="deleted")
         return self.flash_redirect("/admin/schedule", error="not_found")
+
+    def post_admin_feedback(self, form):
+        action = form.get("action", "")
+        feedback_id = int(form.get("id") or 0)
+        
+        if action == "reply":
+            reply = form.get("reply", "").strip()
+            if reply:
+                db.reply_to_feedback(feedback_id, reply)
+                return self.flash_redirect("/admin/feedback", msg="reply_saved")
+            return self.flash_redirect("/admin/feedback", error="fill_required")
+        
+        if action == "delete":
+            db.delete_feedback(feedback_id)
+            return self.flash_redirect("/admin/feedback", msg="deleted")
+        
+        return self.flash_redirect("/admin/feedback", error="not_found")
 
 
 def run(port: int = 8000):
