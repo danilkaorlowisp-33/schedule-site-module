@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class='auth-layout'>
+  <form class='panel form-panel auth-panel' method='post' action='/login'>
+    <h1>Вход</h1>
+    <p class='muted'>Сначала войдите или зарегистрируйтесь — без этого разделы сайта недоступны.</p>
+    <input type='hidden' name='next_url' value='{{ next_url }}'>
+    <label>E-mail
+      <input type='email' name='email' required>
+    </label>
+    <label>Пароль
+      <input type='password' name='password' required>
+    </label>
+    <button class='btn btn-primary full' type='submit'>Войти</button>
+    <p class='muted center'>Нет аккаунта? <a href='/register?next={{ next_url|urlencode }}'>Зарегистрироваться</a></p>
+  </form>
+</section>
+{% endblock %}

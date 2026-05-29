@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class='panel page-header'>
+  <div>
+    <p class='eyebrow'>Справочник</p>
+    <h1>Кабинеты</h1>
+    <p class='muted'></p>
+  </div>
+  <form class='search-form rooms-grid' method='get' action='/rooms'>
+    <input type='search' name='number' placeholder='Номер' value='{{ filters.number }}'>
+    <input type='search' name='address' placeholder='Пометка' value='{{ filters.address }}'>
+    <button class='btn btn-primary' type='submit'>Поиск</button>
+  </form>
+</section>
+<div class='cards-grid rooms-grid'>
+  {% for room in rooms %}
+  <article class='card'>
+    <div class='card-top'>
+      <h3>Ауд. {{ room.number }}</h3>
+      <span class='badge'>{{ room.building or 'Кабинет' }}</span>
+    </div>
+    <p><strong>Здание:</strong> {{ room.building or '—' }}</p>
+    <p><strong>Пометка:</strong> {{ room.notes or '—' }}</p>
+  </article>
+  {% else %}
+  <div class='panel empty-state'>Ничего не найдено.</div>
+  {% endfor %}
+</div>
+{% endblock %}

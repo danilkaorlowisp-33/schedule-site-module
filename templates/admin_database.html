@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class='panel page-header'>
+  <div>
+    <p class='eyebrow'>База данных</p>
+    <h1>SQLite на сайте</h1>
+  </div>
+</section>
+<section class='stats-grid'>
+  <div class='stat-card'><div class='stat-number'>{{ users|length }}</div><div class='stat-label'>users</div></div>
+  <div class='stat-card'><div class='stat-number'>{{ teachers|length }}</div><div class='stat-label'>teachers</div></div>
+  <div class='stat-card'><div class='stat-number'>{{ rooms|length }}</div><div class='stat-label'>rooms</div></div>
+  <div class='stat-card'><div class='stat-number'>{{ schedule_rows|length }}</div><div class='stat-label'>schedule_entries</div></div>
+</section>
+<div class='grid-2'>
+  <section class='panel'><h2>Пользователи</h2><div class='table-wrap'><table><thead><tr><th>ID</th><th>Имя</th><th>E-mail</th><th>Роль</th></tr></thead><tbody>{% for row in users %}<tr><td>{{ row.id }}</td><td>{{ row.name }}</td><td>{{ row.email }}</td><td>{{ row.role }}</td></tr>{% endfor %}</tbody></table></div></section>
+  <section class='panel'><h2>Преподаватели</h2><div class='table-wrap'><table><thead><tr><th>ФИО</th><th>Предмет</th><th>Кафедра</th></tr></thead><tbody>{% for row in teachers %}<tr><td>{{ row.full_name }}</td><td>{{ row.subject }}</td><td>{{ row.department }}</td></tr>{% endfor %}</tbody></table></div></section>
+  <section class='panel'><h2>Кабинеты</h2><div class='table-wrap'><table><thead><tr><th>Номер</th><th>Адрес</th><th>Вместимость</th></tr></thead><tbody>{% for row in rooms %}<tr><td>{{ row.number }}</td><td>{{ row.address }}</td><td>{{ row.capacity }}</td></tr>{% endfor %}</tbody></table></div></section>
+  <section class='panel'><h2>Записи расписания</h2><div class='table-wrap'><table><thead><tr><th>День</th><th>Группа</th><th>Предмет</th><th>Преподаватель</th></tr></thead><tbody>{% for row in schedule_rows %}<tr><td>{{ row.day_of_week }}</td><td>{{ row.group_name }}</td><td>{{ row.subject }}</td><td>{{ row.teacher_name or '—' }}</td></tr>{% endfor %}</tbody></table></div></section>
+</div>
+{% endblock %}

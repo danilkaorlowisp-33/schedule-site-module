@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class='panel page-header'>
+  <div>
+    <p class='eyebrow'>Админ-панель</p>
+    <h1>Управление сайтом</h1>
+  </div>
+  <div class='hero-actions'>
+    <a class='btn btn-secondary' href='/admin/teachers'>Преподаватели</a>
+    <a class='btn btn-secondary' href='/admin/rooms'>Кабинеты</a>
+    <a class='btn btn-secondary' href='/admin/schedule'>Расписание</a>
+    <a class='btn btn-secondary' href='/admin/database'>База данных</a>
+  </div>
+</section>
+<section class='stats-grid'>
+  <div class='stat-card'><div class='stat-number'>{{ users|length }}</div><div class='stat-label'>пользователей</div></div>
+  <div class='stat-card'><div class='stat-number'>{{ recent_teachers|length }}</div><div class='stat-label'>преподавателей</div></div>
+  <div class='stat-card'><div class='stat-number'>{{ recent_rooms|length }}</div><div class='stat-label'>кабинетов</div></div>
+  <div class='stat-card'><div class='stat-number'>{{ recent_schedule|length }}</div><div class='stat-label'>записей</div></div>
+</section>
+<div class='grid-2'>
+  <section class='panel'><h2>Преподаватели</h2>{% for row in recent_teachers %}<div class='mini-item'><div class='mini-item-title'>{{ row.full_name }}</div><div class='mini-item-text'>{{ row.subject }}</div></div>{% endfor %}</section>
+  <section class='panel'><h2>Кабинеты</h2>{% for row in recent_rooms %}<div class='mini-item'><div class='mini-item-title'>Ауд. {{ row.number }}</div><div class='mini-item-text'>{{ row.address }}</div></div>{% endfor %}</section>
+</div>
+{% endblock %}

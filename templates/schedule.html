@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class='panel page-header'>
+  <div>
+    <p class='eyebrow'>Расписание</p>
+    <h1>Расписание 3 курса</h1>
+    <p class='muted'></p>
+  </div>
+  <div class='actions'>
+    <a class='btn btn-secondary' href='/teachers'>Преподаватели</a>
+    <a class='btn btn-secondary' href='/rooms'>Кабинеты</a>
+  </div>
+</section>
+
+<section class='panel schedule-toolbar'>
+  <div class='schedule-stats'>
+    <div class='stat-card'>
+      <div class='stat-number'>{{ count }}</div>
+      <div class='stat-label'>занятий в недели</div>
+    </div>
+    <div class='stat-card'>
+      <div class='stat-number'>{{ days_count }}</div>
+      <div class='stat-label'>дней недели</div>
+    </div>
+    <div class='stat-card'>
+      <div class='stat-number'>{{ groups_count }}</div>
+      <div class='stat-label'>учебных групп</div>
+    </div>
+  </div>
+
+  <form class='search-form schedule-search' method='get' action='/schedule'>
+    <select name='day'>
+      <option value='all' {% if day == 'all' %}selected{% endif %}>Все дни</option>
+      {% for weekday in weekdays %}
+      <option value='{{ weekday }}' {% if day == weekday %}selected{% endif %}>{{ weekday }}</option>
+      {% endfor %}
+    </select>
+    <input type='search' name='subject' placeholder='Предмет' value='{{ filters.subject }}'>
+    <input type='search' name='teacher' placeholder='Преподаватель' value='{{ filters.teacher }}'>
+    <input type='search' name='group' placeholder='Группа' value='{{ filters.group }}'>
+    <input type='search' name='room' placeholder='Кабинет' value='{{ filters.room }}'>
+    <button class='btn btn-primary' type='submit'>Показать</button>
+  </form>
+</section>
+
+{% if schedule_groups %}
+<div class='schedule-list'>
+  {% for group in schedule_groups %}
+  <section class='panel day-section'>
+    <div class='table-top'>
+      <div>
+        <span class='badge'>{{ group.day }}</span>
+        <h2 class='day-title'>{{ group.day }}</h2>
+      </div>
+      <span class='muted'>{{ group.lessons|length }} занятий</span>
+    </div>
+
+    <div class='lessons-grid'>
+      {% for row in group.lessons %}
+      <article class='lesson-card'>
+        <div class='lesson-head'>
+          <div>
+            <div class='lesson-time'>{{ row.start_time }}–{{ row.end_time }}</div>
+            <div class='lesson-type'>{{ row.lesson_type or 'Занятие' }}</div>
+          </div>
+          <span class='badge'>{{ row.group_name or 'Без группы' }}</span>
+        </div>
+
+        <h3>{{ row.subject }}</h3>
+
+        <div class='lesson-details'>
+          <p><strong>Преподаватель:</strong> {{ row.teacher_name or '—' }}</p>
+          <p><strong>Кабинет:</strong> {% if row.room_number %}Ауд. {{ row.room_number }}{% if row.room_building %} · {{ row.room_building }}{% endif %}{% else %}—{% endif %}</p>
+          <p><strong>Группа:</strong> {{ row.group_name or '—' }}</p>
+          {% if row.notes %}
+          <p><strong>Примечание:</strong> {{ row.notes }}</p>
+          {% endif %}
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+</div>
+{% else %}
+<section class='panel empty-state'>
+  <div class='centered'>
+    <h2>Ничего не найдено</h2>
+    <p class='muted'>Попробуйте сменить фильтр или сбросить поиск.</p>
+    <a class='btn btn-primary' href='/schedule'>Сбросить фильтры</a>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

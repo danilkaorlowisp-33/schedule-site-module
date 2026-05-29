@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class='hero panel'>
+  <div>
+    <p class='eyebrow'>Учебный сайт</p>
+    <h1>Расписание 3 курса и справочник</h1>
+    <p class='lead'></p>
+    <div class='hero-actions'>
+      <a class='btn btn-primary' href='/schedule'>Открыть расписание</a>
+      <a class='btn btn-secondary' href='/teachers'>Преподаватели</a>
+      <a class='btn btn-secondary' href='/rooms'>Кабинеты</a>
+    </div>
+  </div>
+  <div class='stats-grid compact'>
+    <div class='stat-card'><div class='stat-number'>{{ teacher_count }}</div><div class='stat-label'>преподавателей</div></div>
+    <div class='stat-card'><div class='stat-number'>{{ room_count }}</div><div class='stat-label'>кабинетов</div></div>
+    <div class='stat-card'><div class='stat-number'>{{ schedule_count }}</div><div class='stat-label'>записей</div></div>
+  </div>
+</section>
+
+<section class='grid-2'>
+  <article class='panel'>
+    <h2>Что на сайте</h2>
+    <ul class='checklist compact-list'>
+      <li>Преподователи.</li>
+      <li>Расписание.</li>
+      <li>Кабинеты.</li>
+      <li>Общая информация.</li>
+    </ul>
+  </article>
+  <article class='panel'>
+    <h2>Шесть страниц расписания</h2>
+    <div class='mini-list'>
+      {% for page in pdf_pages %}
+      <div class='mini-item'>
+        <div class='mini-item-title'>{{ page.caption }}</div>
+        <div class='mini-item-text'><a href='/schedule'>Открыть на странице расписания</a></div>
+      </div>
+      {% endfor %}
+    </div>
+  </article>
+</section>
+{% endblock %}

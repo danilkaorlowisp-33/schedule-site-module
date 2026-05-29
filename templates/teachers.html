@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class='panel page-header'>
+  <div>
+    <p class='eyebrow'>Справочник</p>
+    <h1>Преподаватели</h1>
+    <p class='muted'></p>
+  </div>
+  <form class='search-form teachers-grid' method='get' action='/teachers'>
+    <input type='search' name='name' placeholder='ФИО' value='{{ filters.name }}'>
+    <input type='search' name='subject' placeholder='Предмет' value='{{ filters.subject }}'>
+    <input type='search' name='department' placeholder='Кафедра' value='{{ filters.department }}'>
+    <input type='search' name='email' placeholder='E-mail' value='{{ filters.email }}'>
+    <input type='search' name='phone' placeholder='Телефон' value='{{ filters.phone }}'>
+    <button class='btn btn-primary' type='submit'>Поиск</button>
+  </form>
+</section>
+<div class='cards-grid'>
+  {% for teacher in teachers %}
+  <article class='card'>
+    <div class='card-top'>
+      <h3>{{ teacher.full_name }}</h3>
+      <span class='badge'>{{ teacher.subject or 'Без предмета' }}</span>
+    </div>
+    <p><strong>Кафедра:</strong> {{ teacher.department or '—' }}</p>
+    <p><strong>E-mail:</strong> {{ teacher.email or '—' }}</p>
+    <p><strong>Телефон:</strong> {{ teacher.phone or '—' }}</p>
+    <p><strong>Кабинет:</strong> {% if teacher.room_number %}{{ teacher.room_number }} · {{ teacher.room_address }}{% else %}—{% endif %}</p>
+  </article>
+  {% else %}
+  <div class='panel empty-state'>Ничего не найдено.</div>
+  {% endfor %}
+</div>
+{% endblock %}
